@@ -7,7 +7,10 @@ function save(key, value) {
   try { localStorage.setItem('oxide-raid-' + key, JSON.stringify(value)); } catch {}
 }
 const requested = new URLSearchParams(location.search).get('lang');
-let lang = (requested || read('language', 'en')) === 'ru' ? 'ru' : 'en';
+const lang = document.documentElement.lang === 'ru' ? 'ru' : 'en';
+if (requested === 'ru' && lang === 'en' && /^https?:$/.test(location.protocol)) {
+  location.replace(new URL('./ru/' + location.hash, location.href));
+}
 let category = 'all';
 let plan = read('plan', []);
 if (!Array.isArray(plan)) plan = [];
@@ -115,7 +118,6 @@ function localizedChoices(select, values) {
 function setLanguage() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-copy]').forEach(node => node.textContent = t(node.dataset.copy));
-  document.querySelectorAll('[data-language]').forEach(button => button.setAttribute('aria-pressed', button.dataset.language === lang));
   localizedChoices($('target'), [...targets.keys()]);
   localizedChoices($('material'), materials);
   $('material').setAttribute('aria-label', t('material'));
@@ -164,8 +166,11 @@ function showMethods() {
     const wear = hits !== null && usesEquipment(item)
       ? '<label>' + t('remaining') + ' · ' + t(item.category === 'melee' ? 'strikes' : 'shots') +
       '<input type="number" min="1" step="1" data-life="' + html(gear.name) + '" value="' + html(limit) + '"></label>' : '';
-    return '<article class="method"><div><h3>' + html(nameOf(item.name)) + '</h3><p class="item-sub">' + outcome +
-      '</p></div><button class="action" type="button" data-add="' + key + '"' + (hits === null ? ' disabled' : '') + '>' + t('add') +
+    const icon = ITEM_ICONS[item.name]
+      ? '<img class="method-icon" width="44" height="44" alt="" loading="lazy" src="' + html(ICON_BASE + ITEM_ICONS[item.name]) + '">'
+      : '<span class="method-icon method-icon-fallback" aria-hidden="true">' + html(nameOf(item.name).trim().slice(0, 1)) + '</span>';
+    return '<article class="method"><div class="method-identity">' + icon + '<div><h3>' + html(nameOf(item.name)) + '</h3><p class="item-sub">' + outcome +
+      '</p></div></div><button class="action" type="button" data-add="' + key + '"' + (hits === null ? ' disabled' : '') + '>' + t('add') +
       '</button><details data-item="' + key + '"' + (open.has(item.name) ? ' open' : '') + '><summary>' + t('details') +
       '</summary><div class="detail-body"><div>' + stats + '</div>' + wear +
       (cost.weapons.size ? '<div>' + [...cost.weapons].map(([name, amount]) => html(nameOf(name)) + ' ×' + nf(amount)).join(', ') + '</div>' : '') +
@@ -241,16 +246,6 @@ $('plan-list').addEventListener('change', event => {
   savePlan();
 });
 $('clear').addEventListener('click', () => { plan = []; savePlan(); });
-document.querySelectorAll('[data-language]').forEach(button => button.addEventListener('click', () => {
-  lang = button.dataset.language;
-  save('language', lang);
-  const url = new URL(location.href);
-  if (url.protocol === 'http:' || url.protocol === 'https:') {
-    url.searchParams.set('lang', lang);
-    history.replaceState(null, '', url);
-  }
-  setLanguage();
-}));
 const estimateNote = element('p', 'footnote');
 estimateNote.dataset.copy = 'targetTime';
 document.querySelector('.dashboard').after(estimateNote);

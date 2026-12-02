@@ -40,7 +40,7 @@ a { color: inherit; text-decoration: none; }
 nav { display: flex; gap: 1.4rem; color: var(--muted); }
 nav a:hover { color: var(--accent-light); }
 .languages { display: flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--input); }
-.languages button, .categories button {
+.languages a, .categories button {
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
@@ -50,8 +50,8 @@ nav a:hover { color: var(--accent-light); }
   font-size: .9rem;
   font-weight: 650;
 }
-.languages button:hover, .categories button:hover { color: var(--text); background: #332129; }
-.languages button[aria-pressed=true], .categories button[aria-pressed=true] {
+.languages a:hover, .categories button:hover { color: var(--text); background: #332129; }
+.languages a[aria-current=page], .categories button[aria-pressed=true] {
   background: var(--accent-soft);
   border-color: #9b4653;
   color: #ffc7c9;
@@ -111,6 +111,9 @@ input[type=number] { max-width: 12rem; }
 }
 .method:hover, .method:has(details[open]) { border-color: #a65b66; border-inline-start-color: var(--accent); }
 .method h3 { font-size: 1rem; }
+.method-identity { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.method-icon { width: 44px; height: 44px; flex: 0 0 44px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: var(--input); }
+.method-icon-fallback { display: grid; place-items: center; color: var(--accent-light); font-weight: 750; }
 .item-sub { font-size: .9rem; margin-top: .18rem; }
 .method details { grid-column: 1 / -1; color: var(--muted); font-size: .9rem; }
 .method details[open] { margin-top: .25rem; }
@@ -123,6 +126,9 @@ summary { cursor: pointer; color: #ffc1c5; }
 .action.secondary { border-color: #8f5261; color: var(--text); background: #3a212a; }
 .action.secondary:hover:not(:disabled) { background: #542c37; }
 .plan { margin-top: .5rem; }
+.guide { margin-top: 1rem; }
+.guide h3 { margin: 1rem 0 .25rem; font-size: 1rem; }
+.guide p { max-width: 78ch; margin-top: .35rem; color: var(--muted); }
 .plan-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .65rem; align-items: center; border-top: 1px solid var(--line); padding: .7rem 0; }
 .plan-line input { width: 5rem; min-height: 36px; padding: .35rem .45rem; }
 .plan-line label { margin: 0; }

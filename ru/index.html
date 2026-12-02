@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Рассчитай, сколько ракет, C4, серы и ресурсов нужно на рейд в Oxide: Survival Island. Сравни двери, стены и потолки и собери общий план крафта.">
+<title>Калькулятор рейда Oxide — ракеты, C4 и сера</title>
+<link rel="canonical" href="https://rolandsallaz.github.io/oxide-raid-calculator/ru/">
+<link rel="alternate" hreflang="en" href="https://rolandsallaz.github.io/oxide-raid-calculator/">
+<link rel="alternate" hreflang="ru" href="https://rolandsallaz.github.io/oxide-raid-calculator/ru/">
+<link rel="alternate" hreflang="x-default" href="https://rolandsallaz.github.io/oxide-raid-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oxide Raid Calculator">
+<meta property="og:title" content="Калькулятор рейда Oxide — ракеты, C4 и сера">
+<meta property="og:description" content="Рассчитай, сколько ракет, C4, серы и ресурсов нужно на рейд в Oxide: Survival Island. Сравни двери, стены и потолки и собери общий план крафта.">
+<meta property="og:url" content="https://rolandsallaz.github.io/oxide-raid-calculator/ru/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Oxide Raid Calculator", "url": "https://rolandsallaz.github.io/oxide-raid-calculator/ru/", "inLanguage": "ru", "description": "Рассчитай, сколько ракет, C4, серы и ресурсов нужно на рейд в Oxide: Survival Island. Сравни двери, стены и потолки и собери общий план крафта.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"}}</script>
+<link rel="stylesheet" href="../style.css?v=seo-1">
+<script defer src="../game-data.js"></script>
+<script defer src="../translations.js"></script>
+<script defer src="../app.js?v=seo-1"></script>
+</head>
+<body>
+<header class="top">
+  <div class="shell top-inner">
+    <a class="brand" href="#calculator"><span class="brand-mark" aria-hidden="true">O</span><span>Oxide Raid Calculator</span></a>
+    <nav aria-label="Разделы">
+      <a href="#calculator" data-copy="calculator">Калькулятор</a>
+      <a href="#plan" data-copy="raidPlan">План рейда</a>
+    </nav>
+    <div class="languages" aria-label="Язык">
+      <a href="../" hreflang="en" lang="en" aria-label="English">EN</a><a href="./" hreflang="ru" lang="ru" aria-label="Русский" aria-current="page">RU</a>
+    </div>
+  </div>
+</header>
+<main class="shell" id="calculator">
+  <section class="intro">
+    <p class="eyebrow">Oxide: Survival Island <span> / </span> <span data-copy="planner">Планирование рейда</span></p>
+    <h1>Калькулятор рейда<br><em>Oxide</em></h1>
+    <p data-copy="intro">Выбери постройку, сравни оружие и собери план с общим расходом материалов.</p>
+  </section>
+  <div class="dashboard">
+    <section class="panel target-panel" aria-labelledby="target-title">
+      <h2 id="target-title" data-copy="target">Цель</h2>
+      <label for="target" data-copy="structure">Постройка</label>
+      <select id="target"></select>
+      <div id="target-info" class="target-info" aria-live="polite"></div>
+      <label for="quantity" data-copy="quantity">Количество</label>
+      <input id="quantity" type="number" value="1" min="1" max="1000" step="1">
+    </section>
+    <section class="panel methods" aria-labelledby="methods-title">
+      <div class="section-head">
+        <div><h2 id="methods-title" data-copy="methods">Способы рейда</h2><p id="method-count"></p></div>
+        <div class="sort-options">
+          <label for="sort" data-copy="sort">Сортировать по</label>
+          <select id="sort">
+            <option value="hits" data-copy="hits">Числу попаданий</option>
+            <option value="time" data-copy="fastest">Времени · быстрее</option>
+            <option value="time-desc" data-copy="slowest">Времени · дольше</option>
+            <option value="sulfur" data-copy="sulfurSort">Расходу серы</option>
+            <option value="material" data-copy="materialSort">Расходу материала</option>
+          </select>
+          <select id="material" aria-label="Материал" hidden></select>
+        </div>
+      </div>
+      <div id="categories" class="categories" role="group" aria-label="Категория оружия"></div>
+      <div class="method-list" id="methods"></div>
+    </section>
+  </div>
+  <section id="plan" class="panel plan" aria-labelledby="plan-title">
+    <div class="section-head">
+      <div><h2 id="plan-title" data-copy="raidPlan">План рейда</h2><p data-copy="planText">Объедини несколько целей в один список крафта.</p></div>
+      <button type="button" id="clear" class="action secondary" data-copy="clear">Очистить план</button>
+    </div>
+    <div id="plan-list"></div>
+    <div id="totals" class="totals" aria-live="polite"></div>
+  </section>
+  <section class="panel guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Как посчитать рейд в Oxide</h2>
+    <p>Выбери дверь, стену или потолок и укажи количество целей. Сравни ракеты, C4, гранаты, огнестрел и инструменты по числу попаданий, времени рейда или расходу материалов. Добавь каждую цель и выбранный способ в план, чтобы получить общий список крафта.</p>
+    <h3>Сколько серы нужно на рейд?</h3>
+    <p>По расчёту на целую металлическую дверь с 400 HP нужны четыре ракеты или два заряда C4. Четыре ракеты стоят 500 серы, а два заряда — 350. Расчёт включает порох из рецепта взрывчатки и округляет расход до целых партий крафта.</p>
+    <h3>Как учитывается поломка оружия?</h3>
+    <p>Укажи число выстрелов или ударов до поломки в деталях оружия, чтобы включить крафт замен. План складывает одинаковые боеприпасы и материалы по всем целям перед округлением партий. Правила сервера, промахи и паузы могут повлиять на фактическое время и расход.</p>
+  </section>
+  <p class="footnote" data-copy="footnote">Расчёт по данным клиента Oxide 1.21.12060. Учтены попадания и максимальный урон взрывов. Баланс сервера и износ могут отличаться.</p>
+</main>
+</body>
+</html>

@@ -3,12 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Plan Oxide: Survival Island raids. Compare damage, time, durability and crafting costs across buildings and weapons.">
-<title>Oxide Raid Calculator</title>
-<link rel="stylesheet" href="./style.css?v=red-1">
+<meta name="description" content="Calculate rockets, C4, sulfur and crafting materials for raids in Oxide: Survival Island. Compare doors, walls and ceilings and combine targets in one raid plan.">
+<title>Oxide Raid Calculator — Rockets, C4 &amp; Sulfur</title>
+<link rel="canonical" href="https://rolandsallaz.github.io/oxide-raid-calculator/">
+<link rel="alternate" hreflang="en" href="https://rolandsallaz.github.io/oxide-raid-calculator/">
+<link rel="alternate" hreflang="ru" href="https://rolandsallaz.github.io/oxide-raid-calculator/ru/">
+<link rel="alternate" hreflang="x-default" href="https://rolandsallaz.github.io/oxide-raid-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oxide Raid Calculator">
+<meta property="og:title" content="Oxide Raid Calculator — Rockets, C4 &amp; Sulfur">
+<meta property="og:description" content="Calculate rockets, C4, sulfur and crafting materials for raids in Oxide: Survival Island. Compare doors, walls and ceilings and combine targets in one raid plan.">
+<meta property="og:url" content="https://rolandsallaz.github.io/oxide-raid-calculator/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Oxide Raid Calculator", "url": "https://rolandsallaz.github.io/oxide-raid-calculator/", "inLanguage": "en", "description": "Calculate rockets, C4, sulfur and crafting materials for raids in Oxide: Survival Island. Compare doors, walls and ceilings and combine targets in one raid plan.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"}}</script>
+<link rel="stylesheet" href="./style.css?v=seo-1">
 <script defer src="./game-data.js"></script>
 <script defer src="./translations.js"></script>
-<script defer src="./app.js"></script>
+<script defer src="./app.js?v=seo-1"></script>
 </head>
 <body>
 <header class="top">
@@ -19,7 +32,7 @@
       <a href="#plan" data-copy="raidPlan">Raid plan</a>
     </nav>
     <div class="languages" aria-label="Language">
-      <button type="button" data-language="en" aria-pressed="true">EN</button><button type="button" data-language="ru" aria-pressed="false">RU</button>
+      <a href="./" hreflang="en" lang="en" aria-label="English" aria-current="page">EN</a><a href="./ru/" hreflang="ru" lang="ru" aria-label="Русский">RU</a>
     </div>
   </div>
 </header>
@@ -64,6 +77,14 @@
     </div>
     <div id="plan-list"></div>
     <div id="totals" class="totals" aria-live="polite"></div>
+  </section>
+  <section class="panel guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">How to calculate a raid in Oxide</h2>
+    <p>Pick a door, wall or ceiling and enter the number of targets. Compare rockets, timed charges, grenades, firearms and melee tools by hit count, raid time or material cost. Add each target and method to the plan to combine the crafting requirements.</p>
+    <h3>How much sulfur does a raid take?</h3>
+    <p>Under the client damage model, a full-health 400 HP metal door takes four rockets or two timed charges. Four rockets cost 500 sulfur to craft, while two timed charges cost 350. The sulfur estimate includes gunpowder in intermediate explosives and rounds up to complete crafting batches.</p>
+    <h3>Does the estimate include weapon breakage?</h3>
+    <p>Enter a weapon's lifetime under its crafting details to include replacements. The plan groups identical ammo and crafting ingredients across targets before rounding batches. Server rules, missed shots and pauses can change the actual time and cost.</p>
   </section>
   <p class="footnote" data-copy="footnote">Estimates use Oxide 1.21.12060 client data. Maximum explosion damage and successful hits are assumed. Server balance and weapon lifetime can vary.</p>
 </main>
