@@ -133,6 +133,17 @@ summary { cursor: pointer; color: #ffc1c5; }
 .action.secondary { border-color: #8f5261; color: var(--text); background: #3a212a; }
 .action.secondary:hover:not(:disabled) { background: #542c37; }
 .plan { margin-top: .5rem; }
+.optimizer { margin: 0 0 1rem; scroll-margin-top: 1rem; }
+.optimizer fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0; padding: .45rem .7rem; min-width: 0; }
+.optimizer legend { color: var(--muted); padding: 0 .35rem; font-size: .9rem; }
+.optimizer-choices { display: flex; flex-wrap: wrap; gap: .25rem .95rem; }
+.optimizer-choices label { display: flex; align-items: center; gap: .45rem; min-height: 42px; margin: 0; cursor: pointer; }
+.optimizer-choices input { width: 1.1rem; min-height: auto; height: 1.1rem; margin: 0; accent-color: var(--accent); }
+.optimizer-result { margin: .8rem 0; }
+.optimizer-sulfur { margin-top: .2rem; color: var(--highlight); }
+.optimizer-sulfur strong { font-size: 1.65rem; font-variant-numeric: tabular-nums; }
+.optimizer-result details { margin: .65rem 0; }
+.optimizer-link { display: inline-block; margin-top: .8rem; color: var(--accent-light); text-decoration: underline; text-underline-offset: .2em; }
 .guide { margin-top: 1rem; }
 .guide h3 { margin: 1rem 0 .25rem; font-size: 1rem; }
 .guide p { max-width: 78ch; margin-top: .35rem; color: var(--muted); }

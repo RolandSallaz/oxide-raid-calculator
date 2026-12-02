@@ -52,21 +52,22 @@ function fromScratch(resources) {
   return result;
 }
 
+function attackTime(item, hits) {
+  if (hits === null) return null;
+  const fuse = { 'Заряд с таймером (C4)': 10, 'Военная граната': 3, 'Самодельная граната': 5 }[item.name];
+  const interval = item.interval ?? (item.rpm > 0 ? 60 / item.rpm : null);
+  if (isRocket(item)) return Math.max(0, hits - 1) * (GAME.launcher.reload || 5);
+  if (fuse) return hits * fuse;
+  return interval === null ? null : hits * interval;
+}
+
 function attacks(target, item, count) {
   const coefficient = protection[target.profile][item.type];
   let damage = item.base === null || coefficient === undefined ? null : Math.round(item.base * (1 - coefficient) * 1e5) / 1e5;
   if (item.category === 'ranged' && item.projectiles > 1) damage = null;
   if (item.name === 'Chainsaw' && target.profile !== 'wood' || item.base === 0) damage = 0;
   const hits = damage > 0 ? count * Math.ceil(target.hp / damage - 1e-9) : null;
-  const fuse = { 'Заряд с таймером (C4)': 10, 'Военная граната': 3, 'Самодельная граната': 5 }[item.name];
-  const interval = item.interval ?? (item.rpm > 0 ? 60 / item.rpm : null);
-  let time = null;
-  if (hits !== null) {
-    if (isRocket(item)) time = Math.max(0, hits - 1) * (GAME.launcher.reload || 5);
-    else if (fuse) time = hits * fuse;
-    else if (interval !== null) time = hits * interval;
-  }
-  return { item, target, count, damage, hits, time };
+  return { item, target, count, damage, hits, time: attackTime(item, hits) };
 }
 
 function calculateCosts(lines) {
@@ -187,17 +188,102 @@ function showMethods() {
   }).join('');
 }
 
+const explosiveNames = ['Заряд с таймером (C4)', 'Ракета', 'Военная граната', 'Самодельная граната'];
+const selectedExplosives = new Set(explosiveNames);
+let optimizerChoice = null;
+
+function cheapestMix(target, allowed) {
+  // Damage is stored in hundredths of HP. Powder slots represent exact units before batch rounding.
+  const hp = Math.round(target.hp * 100);
+  const options = allowed.map(name => {
+    const item = items.get(name);
+    const damage = Math.round(attacks(target, item, 1).damage * 100);
+    const powder = (item.recipe['Порох'] ?? 0) + 15 * (item.recipe['Взрывчатка'] ?? 0);
+    return { name, damage, powder };
+  }).filter(({ damage, powder }) => damage > 0 && powder > 0);
+  if (!options.length) return [];
+  const budget = Math.min(...options.map(({ damage, powder }) => Math.ceil(hp / damage) * powder));
+  const bestDamage = new Int32Array(budget + 1).fill(-1);
+  const previous = new Int8Array(budget + 1).fill(-1);
+  bestDamage[0] = 0;
+  for (let cost = 1; cost <= budget; cost++) {
+    for (const [index, { damage, powder }] of options.entries()) {
+      if (cost < powder || bestDamage[cost - powder] < 0) continue;
+      const candidate = bestDamage[cost - powder] + damage;
+      if (candidate <= bestDamage[cost]) continue;
+      bestDamage[cost] = candidate;
+      previous[cost] = index;
+    }
+    if (bestDamage[cost] < hp) continue;
+    const counts = new Map();
+    let left = cost;
+    while (left > 0) {
+      const option = options[previous[left]];
+      add(counts, option.name, 1);
+      left -= option.powder;
+    }
+    return explosiveNames.filter(name => counts.has(name)).map(name => ({ name, amount: counts.get(name) }));
+  }
+  return [];
+}
+
+function mixedAttacks(target, mix, count) {
+  return mix.map(({ name, amount }) => {
+    const item = items.get(name);
+    const hits = amount * count;
+    return { item, target, count, hits, time: attackTime(item, hits) };
+  });
+}
+
+function showOptimizer() {
+  const target = targets.get($('target').value);
+  const count = quantityOf($('quantity'));
+  const mix = cheapestMix(target, [...selectedExplosives]);
+  optimizerChoice = mix.length ? { target: target.name, count, mix } : null;
+  $('optimizer-add').disabled = !optimizerChoice;
+  if (!optimizerChoice) {
+    $('optimizer-result').textContent = t('optimizerEmpty');
+    return;
+  }
+  const cost = calculateCosts(mixedAttacks(target, mix, count));
+  const sulfur = cost.raw.get('Сера') ?? 0;
+  const bestSingle = Math.min(...[...selectedExplosives].map(name => {
+    const line = attacks(target, items.get(name), count);
+    return line.hits ? calculateCosts([line]).raw.get('Сера') ?? Infinity : Infinity;
+  }));
+  $('optimizer-result').innerHTML =
+    '<p>' + html(nameOf(target.name)) + ' ×' + nf(count) + '</p>' +
+    '<p class="optimizer-sulfur"><strong>' + nf(sulfur) + '</strong> ' + t('sulfurLabel') + '</p>' +
+    (bestSingle > sulfur ? '<p class="item-sub">' + t('optimizerSaving') + ' ' + nf(bestSingle - sulfur) + ' ' + t('sulfurLabel') + '</p>' : '') +
+    '<div class="totals">' + chips(new Map(mix.map(({ name, amount }) => [name, amount * count]))) + '</div>' +
+    '<details><summary>' + t('raw') + '</summary><div class="totals">' + chips(cost.raw) + '</div></details>' +
+    (mix.some(({ name }) => name === 'Самодельная граната') ? '<p class="item-sub">' + t('optimizerFuse') + '</p>' : '');
+}
+
 function showPlan() {
-  const lines = plan.map(({ target, item, count }) => attacks(targets.get(target), items.get(item), count));
+  const lines = plan.map(({ target, item, count, mix }) => {
+    const structure = targets.get(target);
+    if (!mix) {
+      const line = attacks(structure, items.get(item), count);
+      return { ...line, label: html(nameOf(line.item.name)), parts: [line] };
+    }
+    const parts = mixedAttacks(structure, mix, count);
+    return {
+      target: structure, count, parts,
+      label: parts.map(part => html(nameOf(part.item.name)) + ' ×' + nf(part.hits)).join(' + '),
+      hits: parts.reduce((sum, part) => sum + part.hits, 0),
+      time: parts.reduce((sum, part) => sum + part.time, 0)
+    };
+  });
   $('plan-count').textContent = nf(lines.reduce((sum, line) => sum + Number(line.count), 0));
   $('clear').disabled = !lines.length;
   $('plan-list').innerHTML = lines.length ? lines.map((line, index) =>
     '<div class="plan-line"><div><strong>' + html(nameOf(line.target.name)) + '</strong><p class="item-sub">' +
-    html(nameOf(line.item.name)) + ' · ' + (line.hits === null ? '—' : nf(line.hits)) + ' ' + t('hitsUnit') + ' · ' + duration(line.time) +
+    line.label + ' · ' + (line.hits === null ? '—' : nf(line.hits)) + ' ' + t('hitsUnit') + ' · ' + duration(line.time) +
     '</p></div><label>' + t('quantity') + '<input type="number" min="1" max="1000" step="1" value="' + line.count + '" data-count="' + index +
     '"></label><button type="button" class="action secondary" data-remove="' + index + '">' + t('remove') + '</button></div>'
   ).join('') : '<p class="empty">' + t('empty') + '</p>';
-  const cost = calculateCosts(lines);
+  const cost = calculateCosts(lines.flatMap(line => line.parts));
   const time = lines.reduce((sum, line) => sum + (line.time ?? 0), 0);
   $('totals').innerHTML = !lines.length ? '' :
     '<span class="chip">' + t('duration') + ' <strong>' + (lines.some(line => line.time !== null) ? duration(time) : '—') + '</strong></span>' +
@@ -206,9 +292,15 @@ function showPlan() {
     (lines.some(line => line.time === null) ? '<p class="item-sub">' + t('timePartial') + '</p>' : '');
 }
 
-function update() { showMethods(); showPlan(); }
+function update() { showMethods(); showOptimizer(); showPlan(); }
 function savePlan() { save('plan', plan); showPlan(); }
-plan = plan.filter(line => line && targets.has(line.target) && items.has(line.item) && integer(line.count) && line.count <= 1000);
+plan = plan.filter(line => {
+  if (!line || !targets.has(line.target) || !integer(line.count) || line.count > 1000) return false;
+  if (!line.mix) return items.has(line.item);
+  return Array.isArray(line.mix) && line.mix.length > 0 && line.mix.every(part =>
+    part && explosiveNames.includes(part.name) && integer(part.amount)
+  );
+});
 const materials = [...new Set([
   ...GAME.items.flatMap(item => Object.keys(item.recipe)), ...replacements.flatMap(([, , ingredients]) => Object.keys(ingredients))
 ])].sort();
@@ -216,8 +308,8 @@ $('target').replaceChildren(...GAME.targets.map(target => new Option(target.name
 $('target').value = 'Металлическая дверь';
 $('material').replaceChildren(...materials.map(name => new Option(name, name)));
 $('material').value = 'Фрагменты металла';
-$('target').addEventListener('change', showMethods);
-$('quantity').addEventListener('input', showMethods);
+$('target').addEventListener('change', () => { showMethods(); showOptimizer(); });
+$('quantity').addEventListener('input', () => { showMethods(); showOptimizer(); });
 $('sort').addEventListener('change', showMethods);
 $('material').addEventListener('change', showMethods);
 $('weapon-search').addEventListener('input', () => {
@@ -268,6 +360,25 @@ $('plan-list').addEventListener('change', event => {
   savePlan();
 });
 $('clear').addEventListener('click', () => { plan = []; savePlan(); });
+for (const name of explosiveNames) {
+  const choice = document.createElement('label');
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.checked = true;
+  checkbox.addEventListener('change', () => {
+    if (checkbox.checked) selectedExplosives.add(name);
+    else selectedExplosives.delete(name);
+    showOptimizer();
+  });
+  choice.append(checkbox, nameOf(name));
+  $('optimizer-choices').append(choice);
+}
+$('optimizer-add').addEventListener('click', () => {
+  if (!optimizerChoice) return;
+  plan.push({ ...optimizerChoice });
+  savePlan();
+  $('plan').scrollIntoView({ block: 'start' });
+});
 const estimateNote = element('p', 'footnote');
 estimateNote.dataset.copy = 'targetTime';
 document.querySelector('.dashboard').after(estimateNote);

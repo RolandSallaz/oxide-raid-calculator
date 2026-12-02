@@ -18,10 +18,10 @@
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Oxide Raid Calculator", "url": "https://rolandsallaz.github.io/oxide-raid-calculator/ru/", "inLanguage": "ru", "description": "Рассчитай, сколько ракет, C4, серы и ресурсов нужно на рейд в Oxide: Survival Island. Сравни двери, стены и потолки и собери общий план крафта.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"}}</script>
-<link rel="stylesheet" href="../style.css?v=mobile-1">
-<script defer src="../game-data.js?v=mobile-1"></script>
-<script defer src="../translations.js?v=mobile-1"></script>
-<script defer src="../app.js?v=mobile-1"></script>
+<link rel="stylesheet" href="../style.css?v=mix-1">
+<script defer src="../game-data.js?v=mix-1"></script>
+<script defer src="../translations.js?v=mix-1"></script>
+<script defer src="../app.js?v=mix-1"></script>
 </head>
 <body>
 <header class="top">
@@ -50,6 +50,7 @@
       <div id="target-info" class="target-info" aria-live="polite"></div>
       <label for="quantity" data-copy="quantity">Количество</label>
       <input id="quantity" type="number" value="1" min="1" max="1000" step="1">
+      <a class="optimizer-link" href="#optimizer" data-copy="optimizer">Подбор взрывчатки по сере</a>
     </section>
     <section class="panel methods" aria-labelledby="methods-title">
       <div class="section-head">
@@ -75,6 +76,17 @@
       <button type="button" id="more-methods" class="action secondary more-methods" data-copy="more" hidden>Показать ещё</button>
     </section>
   </div>
+  <section id="optimizer" class="panel optimizer" aria-labelledby="optimizer-title">
+    <div class="section-head">
+      <div><h2 id="optimizer-title" data-copy="optimizer">Подбор взрывчатки по сере</h2><p data-copy="optimizerText">Подбирает комбинацию для выбранной постройки и количества целей.</p></div>
+    </div>
+    <fieldset>
+      <legend data-copy="optimizerChoices">Доступная взрывчатка</legend>
+      <div class="optimizer-choices" id="optimizer-choices"></div>
+    </fieldset>
+    <div id="optimizer-result" class="optimizer-result" aria-live="polite"></div>
+    <button type="button" id="optimizer-add" class="action" data-copy="addMix" disabled>Добавить комбинацию в план</button>
+  </section>
   <section id="plan" class="panel plan" aria-labelledby="plan-title">
     <div class="section-head">
       <div><h2 id="plan-title" data-copy="raidPlan">План рейда</h2><p data-copy="planText">Объедини несколько целей в один список крафта.</p></div>

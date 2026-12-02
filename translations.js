@@ -162,6 +162,10 @@ const EN_NAMES = {
 };
 const RU = {
   search: 'Поиск оружия', more: 'Показать ещё', noMatch: 'Оружие не найдено', added: 'Добавлено в план',
+  optimizer: 'Подбор взрывчатки по сере', optimizerText: 'Подбирает комбинацию для выбранной постройки и количества целей.',
+  optimizerChoices: 'Доступная взрывчатка', addMix: 'Добавить комбинацию в план', optimizerEmpty: 'Выбери хотя бы один вид взрывчатки.',
+  optimizerSaving: 'Экономия против лучшего варианта из одного вида:', sulfurLabel: 'серы',
+  optimizerFuse: 'Для самодельных гранат учтены только успешные взрывы. Шанс срабатывания по конфигу — 85%.',
   calculator: 'Калькулятор', raidPlan: 'План рейда', planner: 'Планирование рейда',
   intro: 'Выбери постройку, сравни оружие и собери план с общим расходом материалов.',
   target: 'Цель', structure: 'Постройка', quantity: 'Количество', methods: 'Способы рейда',
@@ -183,6 +187,10 @@ const RU = {
 };
 const EN = {
   search: 'Find a weapon', more: 'Show more', noMatch: 'No weapons found', added: 'Added to the plan',
+  optimizer: 'Lowest-sulfur explosive mix', optimizerText: 'Finds a mix for the selected structure and target count.',
+  optimizerChoices: 'Available explosives', addMix: 'Add mix to raid plan', optimizerEmpty: 'Select at least one explosive.',
+  optimizerSaving: 'Savings over the cheapest single-type option:', sulfurLabel: 'sulfur',
+  optimizerFuse: 'Only successful makeshift grenade blasts count. The client config gives an 85% ignition chance.',
   calculator: 'Calculator', raidPlan: 'Raid plan', planner: 'Raid planner',
   intro: 'Choose a structure, compare weapons and build a raid plan with total materials.',
   target: 'Target', structure: 'Structure', quantity: 'Quantity', methods: 'Raid methods',

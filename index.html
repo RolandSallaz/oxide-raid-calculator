@@ -18,10 +18,10 @@
 <meta property="og:locale:alternate" content="ru_RU">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Oxide Raid Calculator", "url": "https://rolandsallaz.github.io/oxide-raid-calculator/", "inLanguage": "en", "description": "Calculate rockets, C4, sulfur and crafting materials for raids in Oxide: Survival Island. Compare doors, walls and ceilings and combine targets in one raid plan.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"}}</script>
-<link rel="stylesheet" href="./style.css?v=mobile-1">
-<script defer src="./game-data.js?v=mobile-1"></script>
-<script defer src="./translations.js?v=mobile-1"></script>
-<script defer src="./app.js?v=mobile-1"></script>
+<link rel="stylesheet" href="./style.css?v=mix-1">
+<script defer src="./game-data.js?v=mix-1"></script>
+<script defer src="./translations.js?v=mix-1"></script>
+<script defer src="./app.js?v=mix-1"></script>
 </head>
 <body>
 <header class="top">
@@ -50,6 +50,7 @@
       <div id="target-info" class="target-info" aria-live="polite"></div>
       <label for="quantity" data-copy="quantity">Quantity</label>
       <input id="quantity" type="number" value="1" min="1" max="1000" step="1">
+      <a class="optimizer-link" href="#optimizer" data-copy="optimizer">Lowest-sulfur explosive mix</a>
     </section>
     <section class="panel methods" aria-labelledby="methods-title">
       <div class="section-head">
@@ -75,6 +76,17 @@
       <button type="button" id="more-methods" class="action secondary more-methods" data-copy="more" hidden>Show more</button>
     </section>
   </div>
+  <section id="optimizer" class="panel optimizer" aria-labelledby="optimizer-title">
+    <div class="section-head">
+      <div><h2 id="optimizer-title" data-copy="optimizer">Lowest-sulfur explosive mix</h2><p data-copy="optimizerText">Finds a mix for the selected structure and target count.</p></div>
+    </div>
+    <fieldset>
+      <legend data-copy="optimizerChoices">Available explosives</legend>
+      <div class="optimizer-choices" id="optimizer-choices"></div>
+    </fieldset>
+    <div id="optimizer-result" class="optimizer-result" aria-live="polite"></div>
+    <button type="button" id="optimizer-add" class="action" data-copy="addMix" disabled>Add mix to raid plan</button>
+  </section>
   <section id="plan" class="panel plan" aria-labelledby="plan-title">
     <div class="section-head">
       <div><h2 id="plan-title" data-copy="raidPlan">Raid plan</h2><p data-copy="planText">Combine targets and methods to get a shared crafting list.</p></div>
