@@ -12,6 +12,9 @@ if (requested === 'ru' && lang === 'en' && /^https?:$/.test(location.protocol)) 
   location.replace(new URL('./ru/' + location.hash, location.href));
 }
 let category = 'all';
+const methodsPerPage = 10;
+let visibleMethods = methodsPerPage;
+let statusTimer;
 let plan = read('plan', []);
 if (!Array.isArray(plan)) plan = [];
 const lifetime = { 'Steel Ball Gun': 150, ...read('lifetimes', {}) };
@@ -139,7 +142,11 @@ function showMethods() {
     (Object.keys(target.recipe).length ? '<p class="item-sub">' + t('targetCraft') + '</p><div class="totals">' + chips(new Map(Object.entries(target.recipe))) + '</div>' : '');
   const mode = $('sort').value;
   $('material').hidden = mode !== 'material';
-  const list = GAME.items.filter(item => category === 'all' || item.category === category).map(item => {
+  const query = $('weapon-search').value.trim().toLowerCase();
+  const list = GAME.items.filter(item =>
+    (category === 'all' || item.category === category) &&
+    (!query || [item.name, EN_NAMES[item.name], nameOf(item.name)].some(name => name?.toLowerCase().includes(query)))
+  ).map(item => {
     const line = attacks(target, item, quantityOf($('quantity')));
     return { line, cost: calculateCosts([line]) };
   });
@@ -151,9 +158,10 @@ function showMethods() {
     return line.hits ?? Infinity;
   };
   list.sort((a, b) => metric(a) - metric(b));
-  $('method-count').textContent = list.length + ' ' + t('methodsShown');
+  $('method-count').textContent = list.length ? nf(Math.min(visibleMethods, list.length)) + ' / ' + nf(list.length) + ' · ' + t('methodsShown') : t('noMatch');
+  $('more-methods').hidden = list.length <= visibleMethods;
   const open = new Set([...document.querySelectorAll('#methods details[open]')].map(detail => detail.dataset.item));
-  $('methods').innerHTML = list.map(({ line, cost }) => {
+  $('methods').innerHTML = list.slice(0, visibleMethods).map(({ line, cost }) => {
     const { item, hits, time, damage } = line;
     const key = html(item.name);
     const stats = [['base', item.base], ['rpm', item.rpm], ['magazine', item.magazine], ['reload', item.reload],
@@ -181,6 +189,7 @@ function showMethods() {
 
 function showPlan() {
   const lines = plan.map(({ target, item, count }) => attacks(targets.get(target), items.get(item), count));
+  $('plan-count').textContent = nf(lines.reduce((sum, line) => sum + Number(line.count), 0));
   $('clear').disabled = !lines.length;
   $('plan-list').innerHTML = lines.length ? lines.map((line, index) =>
     '<div class="plan-line"><div><strong>' + html(nameOf(line.target.name)) + '</strong><p class="item-sub">' +
@@ -211,10 +220,19 @@ $('target').addEventListener('change', showMethods);
 $('quantity').addEventListener('input', showMethods);
 $('sort').addEventListener('change', showMethods);
 $('material').addEventListener('change', showMethods);
+$('weapon-search').addEventListener('input', () => {
+  visibleMethods = methodsPerPage;
+  showMethods();
+});
+$('more-methods').addEventListener('click', () => {
+  visibleMethods += methodsPerPage;
+  showMethods();
+});
 $('categories').addEventListener('click', event => {
   const button = event.target.closest('[data-category]');
   if (!button) return;
   category = button.dataset.category;
+  visibleMethods = methodsPerPage;
   for (const btn of $('categories').children) btn.setAttribute('aria-pressed', btn === button);
   showMethods();
 });
@@ -223,6 +241,10 @@ $('methods').addEventListener('click', event => {
   if (!button || button.disabled) return;
   plan.push({ target: $('target').value, item: button.dataset.add, count: quantityOf($('quantity')) });
   savePlan();
+  $('plan-status').textContent = t('added') + ' · ' + nameOf(button.dataset.add);
+  $('plan-status').classList.add('visible');
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => $('plan-status').classList.remove('visible'), 2600);
 });
 $('methods').addEventListener('change', event => {
   const key = event.target.dataset.life;

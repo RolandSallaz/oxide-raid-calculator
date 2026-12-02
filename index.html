@@ -18,10 +18,10 @@
 <meta property="og:locale:alternate" content="ru_RU">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Oxide Raid Calculator", "url": "https://rolandsallaz.github.io/oxide-raid-calculator/", "inLanguage": "en", "description": "Calculate rockets, C4, sulfur and crafting materials for raids in Oxide: Survival Island. Compare doors, walls and ceilings and combine targets in one raid plan.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"}}</script>
-<link rel="stylesheet" href="./style.css?v=seo-1">
-<script defer src="./game-data.js?v=seo-1"></script>
-<script defer src="./translations.js"></script>
-<script defer src="./app.js?v=seo-1"></script>
+<link rel="stylesheet" href="./style.css?v=mobile-1">
+<script defer src="./game-data.js?v=mobile-1"></script>
+<script defer src="./translations.js?v=mobile-1"></script>
+<script defer src="./app.js?v=mobile-1"></script>
 </head>
 <body>
 <header class="top">
@@ -29,7 +29,7 @@
     <a class="brand" href="#calculator"><span class="brand-mark" aria-hidden="true">O</span><span>Oxide Raid Calculator</span></a>
     <nav aria-label="Sections">
       <a href="#calculator" data-copy="calculator">Calculator</a>
-      <a href="#plan" data-copy="raidPlan">Raid plan</a>
+      <a class="plan-link" href="#plan"><span data-copy="raidPlan">Raid plan</span><span class="plan-count" id="plan-count" aria-hidden="true">0</span></a>
     </nav>
     <div class="languages" aria-label="Language">
       <a href="./" hreflang="en" lang="en" aria-label="English" aria-current="page">EN</a><a href="./ru/" hreflang="ru" lang="ru" aria-label="Русский">RU</a>
@@ -66,8 +66,13 @@
           <select id="material" aria-label="Material" hidden></select>
         </div>
       </div>
+      <div class="method-search">
+        <label for="weapon-search" data-copy="search">Find a weapon</label>
+        <input id="weapon-search" type="search" autocomplete="off">
+      </div>
       <div id="categories" class="categories" role="group" aria-label="Weapon category"></div>
       <div class="method-list" id="methods"></div>
+      <button type="button" id="more-methods" class="action secondary more-methods" data-copy="more" hidden>Show more</button>
     </section>
   </div>
   <section id="plan" class="panel plan" aria-labelledby="plan-title">
@@ -86,6 +91,7 @@
     <h3>Does the estimate include weapon breakage?</h3>
     <p>Enter a weapon's lifetime under its crafting details to include replacements. The plan groups identical ammo and crafting ingredients across targets before rounding batches. Server rules, missed shots and pauses can change the actual time and cost.</p>
   </section>
+  <div class="status-toast" id="plan-status" role="status" aria-live="polite"></div>
   <p class="footnote" data-copy="footnote">Estimates use Oxide 1.21.12060 client data. Maximum explosion damage and successful hits are assumed. Server balance and weapon lifetime can vary.</p>
 </main>
 </body>

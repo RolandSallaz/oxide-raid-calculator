@@ -18,10 +18,10 @@
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Oxide Raid Calculator", "url": "https://rolandsallaz.github.io/oxide-raid-calculator/ru/", "inLanguage": "ru", "description": "Рассчитай, сколько ракет, C4, серы и ресурсов нужно на рейд в Oxide: Survival Island. Сравни двери, стены и потолки и собери общий план крафта.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"}}</script>
-<link rel="stylesheet" href="../style.css?v=seo-1">
-<script defer src="../game-data.js?v=seo-1"></script>
-<script defer src="../translations.js"></script>
-<script defer src="../app.js?v=seo-1"></script>
+<link rel="stylesheet" href="../style.css?v=mobile-1">
+<script defer src="../game-data.js?v=mobile-1"></script>
+<script defer src="../translations.js?v=mobile-1"></script>
+<script defer src="../app.js?v=mobile-1"></script>
 </head>
 <body>
 <header class="top">
@@ -29,7 +29,7 @@
     <a class="brand" href="#calculator"><span class="brand-mark" aria-hidden="true">O</span><span>Oxide Raid Calculator</span></a>
     <nav aria-label="Разделы">
       <a href="#calculator" data-copy="calculator">Калькулятор</a>
-      <a href="#plan" data-copy="raidPlan">План рейда</a>
+      <a class="plan-link" href="#plan"><span data-copy="raidPlan">План рейда</span><span class="plan-count" id="plan-count" aria-hidden="true">0</span></a>
     </nav>
     <div class="languages" aria-label="Язык">
       <a href="../" hreflang="en" lang="en" aria-label="English">EN</a><a href="./" hreflang="ru" lang="ru" aria-label="Русский" aria-current="page">RU</a>
@@ -66,8 +66,13 @@
           <select id="material" aria-label="Материал" hidden></select>
         </div>
       </div>
+      <div class="method-search">
+        <label for="weapon-search" data-copy="search">Поиск оружия</label>
+        <input id="weapon-search" type="search" autocomplete="off">
+      </div>
       <div id="categories" class="categories" role="group" aria-label="Категория оружия"></div>
       <div class="method-list" id="methods"></div>
+      <button type="button" id="more-methods" class="action secondary more-methods" data-copy="more" hidden>Показать ещё</button>
     </section>
   </div>
   <section id="plan" class="panel plan" aria-labelledby="plan-title">
@@ -86,6 +91,7 @@
     <h3>Как учитывается поломка оружия?</h3>
     <p>Укажи число выстрелов или ударов до поломки в деталях оружия, чтобы включить крафт замен. План складывает одинаковые боеприпасы и материалы по всем целям перед округлением партий. Правила сервера, промахи и паузы могут повлиять на фактическое время и расход.</p>
   </section>
+  <div class="status-toast" id="plan-status" role="status" aria-live="polite"></div>
   <p class="footnote" data-copy="footnote">Расчёт по данным клиента Oxide 1.21.12060. Учтены попадания и максимальный урон взрывов. Баланс сервера и износ могут отличаться.</p>
 </main>
 </body>

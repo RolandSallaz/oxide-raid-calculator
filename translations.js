@@ -161,6 +161,7 @@ const EN_NAMES = {
   "Прочность приведена в единицах клиентского конфига.": "Durability is reported in client configuration units."
 };
 const RU = {
+  search: 'Поиск оружия', more: 'Показать ещё', noMatch: 'Оружие не найдено', added: 'Добавлено в план',
   calculator: 'Калькулятор', raidPlan: 'План рейда', planner: 'Планирование рейда',
   intro: 'Выбери постройку, сравни оружие и собери план с общим расходом материалов.',
   target: 'Цель', structure: 'Постройка', quantity: 'Количество', methods: 'Способы рейда',
@@ -181,6 +182,7 @@ const RU = {
   hours: 'ч', minutes: 'мин', seconds: 'с', range: 'Дистанция', spread: 'Разброс', durability: 'Прочность'
 };
 const EN = {
+  search: 'Find a weapon', more: 'Show more', noMatch: 'No weapons found', added: 'Added to the plan',
   calculator: 'Calculator', raidPlan: 'Raid plan', planner: 'Raid planner',
   intro: 'Choose a structure, compare weapons and build a raid plan with total materials.',
   target: 'Target', structure: 'Structure', quantity: 'Quantity', methods: 'Raid methods',
