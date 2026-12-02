@@ -161,6 +161,7 @@ const EN_NAMES = {
   "Прочность приведена в единицах клиентского конфига.": "Durability is reported in client configuration units."
 };
 const RU = {
+  pickaxeMeasurement: 'По замеру игрока: две кирки Stonecracker сняли 37 HP с металлической двери. При 0,08 HP за удар это около 231 удара на кирку.',
   search: 'Поиск оружия', more: 'Показать ещё', noMatch: 'Оружие не найдено', added: 'Добавлено в план',
   optimizer: 'Подбор взрывчатки по сере', optimizerText: 'Подбирает комбинацию для выбранной постройки и количества целей.',
   optimizerChoices: 'Доступная взрывчатка', addMix: 'Добавить комбинацию в план', optimizerEmpty: 'Выбери хотя бы один вид взрывчатки.',
@@ -186,6 +187,7 @@ const RU = {
   hours: 'ч', minutes: 'мин', seconds: 'с', range: 'Дистанция', spread: 'Разброс', durability: 'Прочность'
 };
 const EN = {
+  pickaxeMeasurement: 'Player measurement: two Stonecrackers removed 37 HP from a metal door. At 0.08 HP a hit, that is about 231 hits per pickaxe.',
   search: 'Find a weapon', more: 'Show more', noMatch: 'No weapons found', added: 'Added to the plan',
   optimizer: 'Lowest-sulfur explosive mix', optimizerText: 'Finds a mix for the selected structure and target count.',
   optimizerChoices: 'Available explosives', addMix: 'Add mix to raid plan', optimizerEmpty: 'Select at least one explosive.',

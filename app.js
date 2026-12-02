@@ -18,6 +18,11 @@ let statusTimer;
 let plan = read('plan', []);
 if (!Array.isArray(plan)) plan = [];
 const lifetime = { 'Steel Ball Gun': 150, ...read('lifetimes', {}) };
+const measuredPickaxe = { weapon: 'Stonecracker · pickaxe', target: 'Металлическая дверь', hits: 231 };
+const hasMeasuredPickaxe = (name, target) => name === measuredPickaxe.weapon && target.name === measuredPickaxe.target;
+const lifetimeFor = (name, target) => Object.hasOwn(lifetime, name)
+  ? lifetime[name]
+  : hasMeasuredPickaxe(name, target) ? measuredPickaxe.hits : null;
 const targets = new Map(GAME.targets.map(target => [target.name, target]));
 const items = new Map(GAME.items.map(item => [item.name, item]));
 const t = key => (lang === 'ru' ? RU : EN)[key] ?? key;
@@ -76,7 +81,7 @@ function calculateCosts(lines) {
   const equipmentUses = new Map();
   const weapons = new Map();
   let partial = false;
-  for (const { item, hits } of lines) {
+  for (const { item, target, hits } of lines) {
     if (hits === null) { partial = true; continue; }
     if (item.category === 'ranged') {
       const type = ammoTypes[item.name];
@@ -86,7 +91,10 @@ function calculateCosts(lines) {
       if (!Object.keys(item.recipe).length) partial = true;
       for (const [name, amount] of Object.entries(item.recipe)) add(direct, name, hits * amount);
     }
-    if (usesEquipment(item)) add(equipmentUses, equipment(item).name, hits);
+    if (usesEquipment(item)) {
+      const name = equipment(item).name;
+      add(equipmentUses, JSON.stringify([name, integer(lifetimeFor(name, target))]), hits);
+    }
   }
   for (const [type, hits] of consumables) {
     const info = ammo[type];
@@ -94,12 +102,12 @@ function calculateCosts(lines) {
     const ingredients = { 'Древесина': info.wood, 'Камень': info.stone, 'Порох': info.powder, 'Фрагменты металла': info.metal };
     for (const [name, amount] of Object.entries(ingredients)) add(direct, name, batches * (amount ?? 0));
   }
-  for (const [name, hits] of equipmentUses) {
-    const limit = integer(lifetime[name]);
+  for (const [key, hits] of equipmentUses) {
+    const [name, limit] = JSON.parse(key);
     const recipe = name === GAME.launcher.name ? GAME.launcher.recipe : items.get(name).recipe;
     if (!limit || !Object.keys(recipe).length) { partial = true; continue; }
     const count = Math.ceil(hits / limit);
-    weapons.set(name, count);
+    add(weapons, name, count);
     for (const [name, amount] of Object.entries(recipe)) add(direct, name, count * amount);
   }
   return { direct, raw: fromScratch(direct), weapons, partial };
@@ -171,7 +179,8 @@ function showMethods() {
     const outcome = hits === null ? t(damage === 0 ? 'immune' : 'unknown') :
       nf(damage) + ' ' + t('perHit') + ' · ' + nf(hits) + ' ' + t('hitsUnit') + ' · ' + duration(time);
     const gear = equipment(item);
-    const limit = lifetime[gear.name] ?? '';
+    const limit = lifetimeFor(gear.name, target) ?? '';
+    const measurement = hasMeasuredPickaxe(gear.name, target) ? '<p>' + t('pickaxeMeasurement') + '</p>' : '';
     const wear = hits !== null && usesEquipment(item)
       ? '<label>' + t('remaining') + ' · ' + t(item.category === 'melee' ? 'strikes' : 'shots') +
       '<input type="number" min="1" step="1" data-life="' + html(gear.name) + '" value="' + html(limit) + '"></label>' : '';
@@ -181,7 +190,7 @@ function showMethods() {
     return '<article class="method"><div class="method-identity">' + icon + '<div><h3>' + html(nameOf(item.name)) + '</h3><p class="item-sub">' + outcome +
       '</p></div></div><button class="action" type="button" data-add="' + key + '"' + (hits === null ? ' disabled' : '') + '>' + t('add') +
       '</button><details data-item="' + key + '"' + (open.has(item.name) ? ' open' : '') + '><summary>' + t('details') +
-      '</summary><div class="detail-body"><div>' + stats + '</div>' + wear +
+      '</summary><div class="detail-body"><div>' + stats + '</div>' + wear + measurement +
       (cost.weapons.size ? '<div>' + [...cost.weapons].map(([name, amount]) => html(nameOf(name)) + ' ×' + nf(amount)).join(', ') + '</div>' : '') +
       (cost.direct.size ? '<p>' + t('direct') + '</p><div>' + chips(cost.direct) + '</div><p>' + t('raw') + '</p><div>' + chips(cost.raw) + '</div>' : '<p>' + t('none') + '</p>') +
       (hits !== null && cost.partial ? '<p>' + t('partial') + '</p>' : '') + '</div></details></article>';
