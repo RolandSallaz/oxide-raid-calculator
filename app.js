@@ -1,0 +1,257 @@
+const $ = id => document.getElementById(id);
+function read(key, fallback) {
+  try { return JSON.parse(localStorage.getItem('oxide-raid-' + key)) ?? fallback; }
+  catch { return fallback; }
+}
+function save(key, value) {
+  try { localStorage.setItem('oxide-raid-' + key, JSON.stringify(value)); } catch {}
+}
+const requested = new URLSearchParams(location.search).get('lang');
+let lang = (requested || read('language', 'en')) === 'ru' ? 'ru' : 'en';
+let category = 'all';
+let plan = read('plan', []);
+if (!Array.isArray(plan)) plan = [];
+const lifetime = { 'Steel Ball Gun': 150, ...read('lifetimes', {}) };
+const targets = new Map(GAME.targets.map(target => [target.name, target]));
+const items = new Map(GAME.items.map(item => [item.name, item]));
+const t = key => (lang === 'ru' ? RU : EN)[key] ?? key;
+const nameOf = name => lang === 'en' ? EN_NAMES[name] ?? name : name;
+const nf = value => new Intl.NumberFormat(lang, { maximumFractionDigits: 5 }).format(value);
+const html = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+const integer = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
+const quantityOf = input => Math.min(1000, integer(input.value) ?? 1);
+const add = (map, key, amount) => { if (amount) map.set(key, (map.get(key) ?? 0) + amount); };
+const element = (tag, classes) => Object.assign(document.createElement(tag), { className: classes });
+const replacements = [
+  ['Взрывчатка', 1, { 'Порох': 15, 'Бутылка топлива': 2, 'Фрагменты металла': 5 }],
+  ['Металлическое лезвие', 1, { 'Фрагменты металла': 30, 'Скрап': 10 }],
+  ['Металлическая труба', 1, { 'Металл высокого качества': 2, 'Скрап': 22 }],
+  ['Шестерни', 1, { 'Скрап': 35, 'Фрагменты металла': 12, 'Металл высокого качества': 1 }],
+  ['Верёвка', 1, { 'Ткань': 12 }],
+  ['Порох', 10, { 'Уголь': 15, 'Сера': 10 }],
+  ['Бутылка топлива', 2, { 'Животный жир': 2, 'Ткань': 1 }]
+];
+const isRocket = item => item.name === 'Ракета';
+const equipment = item => isRocket(item) ? GAME.launcher : item;
+const usesEquipment = item => item.category !== 'explosive' || isRocket(item);
+
+function fromScratch(resources) {
+  const result = new Map(resources);
+  for (const [component, batch, ingredients] of replacements) {
+    const needed = result.get(component);
+    if (!needed) continue;
+    result.delete(component);
+    for (const [material, amount] of Object.entries(ingredients)) add(result, material, amount * Math.ceil(needed / batch));
+  }
+  return result;
+}
+
+function attacks(target, item, count) {
+  const coefficient = protection[target.profile][item.type];
+  let damage = item.base === null || coefficient === undefined ? null : Math.round(item.base * (1 - coefficient) * 1e5) / 1e5;
+  if (item.category === 'ranged' && item.projectiles > 1) damage = null;
+  if (item.name === 'Chainsaw' && target.profile !== 'wood' || item.base === 0) damage = 0;
+  const hits = damage > 0 ? count * Math.ceil(target.hp / damage - 1e-9) : null;
+  const fuse = { 'Заряд с таймером (C4)': 10, 'Военная граната': 3, 'Самодельная граната': 5 }[item.name];
+  const interval = item.interval ?? (item.rpm > 0 ? 60 / item.rpm : null);
+  let time = null;
+  if (hits !== null) {
+    if (isRocket(item)) time = Math.max(0, hits - 1) * (GAME.launcher.reload || 5);
+    else if (fuse) time = hits * fuse;
+    else if (interval !== null) time = hits * interval;
+  }
+  return { item, target, count, damage, hits, time };
+}
+
+function calculateCosts(lines) {
+  const direct = new Map();
+  const consumables = new Map();
+  const equipmentUses = new Map();
+  const weapons = new Map();
+  let partial = false;
+  for (const { item, hits } of lines) {
+    if (hits === null) { partial = true; continue; }
+    if (item.category === 'ranged') {
+      const type = ammoTypes[item.name];
+      if (type) add(consumables, type, hits);
+      else partial = true;
+    } else if (item.category === 'explosive') {
+      if (!Object.keys(item.recipe).length) partial = true;
+      for (const [name, amount] of Object.entries(item.recipe)) add(direct, name, hits * amount);
+    }
+    if (usesEquipment(item)) add(equipmentUses, equipment(item).name, hits);
+  }
+  for (const [type, hits] of consumables) {
+    const info = ammo[type];
+    const batches = Math.ceil(hits / info.yield);
+    const ingredients = { 'Древесина': info.wood, 'Камень': info.stone, 'Порох': info.powder, 'Фрагменты металла': info.metal };
+    for (const [name, amount] of Object.entries(ingredients)) add(direct, name, batches * (amount ?? 0));
+  }
+  for (const [name, hits] of equipmentUses) {
+    const limit = integer(lifetime[name]);
+    const recipe = name === GAME.launcher.name ? GAME.launcher.recipe : items.get(name).recipe;
+    if (!limit || !Object.keys(recipe).length) { partial = true; continue; }
+    const count = Math.ceil(hits / limit);
+    weapons.set(name, count);
+    for (const [name, amount] of Object.entries(recipe)) add(direct, name, count * amount);
+  }
+  return { direct, raw: fromScratch(direct), weapons, partial };
+}
+
+function duration(time) {
+  if (time === null) return '—';
+  const whole = Math.ceil(time - 1e-9);
+  const parts = [[Math.floor(whole / 3600), 'hours'], [Math.floor(whole / 60) % 60, 'minutes'], [whole % 60, 'seconds']];
+  return parts.filter(([number]) => number > 0).map(([number, unit]) => nf(number) + ' ' + t(unit)).join(' ') || '0 ' + t('seconds');
+}
+function chips(map) {
+  return [...map].map(([name, amount]) => '<span class="chip">' + html(nameOf(name)) + ' <strong>×' + nf(amount) + '</strong></span>').join('');
+}
+function localizedChoices(select, values) {
+  const previous = select.value;
+  select.replaceChildren(...values.map(name => new Option(nameOf(name), name)));
+  if (values.includes(previous)) select.value = previous;
+}
+function setLanguage() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-copy]').forEach(node => node.textContent = t(node.dataset.copy));
+  document.querySelectorAll('[data-language]').forEach(button => button.setAttribute('aria-pressed', button.dataset.language === lang));
+  localizedChoices($('target'), [...targets.keys()]);
+  localizedChoices($('material'), materials);
+  $('material').setAttribute('aria-label', t('material'));
+  $('categories').replaceChildren(...['all', 'explosive', 'ranged', 'melee'].map(key => {
+    const btn = element('button', '');
+    btn.type = 'button';
+    btn.textContent = t(key);
+    btn.dataset.category = key;
+    btn.setAttribute('aria-pressed', key === category);
+    return btn;
+  }));
+  update();
+}
+
+function showMethods() {
+  const target = targets.get($('target').value);
+  if (!target) return;
+  $('target-info').innerHTML = '<strong>' + nf(target.hp) + ' HP</strong>' +
+    (Object.keys(target.recipe).length ? '<p class="item-sub">' + t('targetCraft') + '</p><div class="totals">' + chips(new Map(Object.entries(target.recipe))) + '</div>' : '');
+  const mode = $('sort').value;
+  $('material').hidden = mode !== 'material';
+  const list = GAME.items.filter(item => category === 'all' || item.category === category).map(item => {
+    const line = attacks(target, item, quantityOf($('quantity')));
+    return { line, cost: calculateCosts([line]) };
+  });
+  const metric = ({ line, cost }) => {
+    if (mode === 'time') return line.time ?? Infinity;
+    if (mode === 'time-desc') return line.time === null ? Infinity : -line.time;
+    if (mode === 'sulfur') return cost.raw.get('Сера') ?? Infinity;
+    if (mode === 'material') return cost.raw.get($('material').value) ?? Infinity;
+    return line.hits ?? Infinity;
+  };
+  list.sort((a, b) => metric(a) - metric(b));
+  $('method-count').textContent = list.length + ' ' + t('methodsShown');
+  const open = new Set([...document.querySelectorAll('#methods details[open]')].map(detail => detail.dataset.item));
+  $('methods').innerHTML = list.map(({ line, cost }) => {
+    const { item, hits, time, damage } = line;
+    const key = html(item.name);
+    const stats = [['base', item.base], ['rpm', item.rpm], ['magazine', item.magazine], ['reload', item.reload],
+      ['range', item.distance], ['spread', item.spread], ['durability', item.durability]]
+      .filter(([, value]) => Number.isFinite(value)).map(([label, value]) => '<span class="chip">' + t(label) + ' <strong>' + nf(value) + '</strong></span>').join('');
+    const outcome = hits === null ? t(damage === 0 ? 'immune' : 'unknown') :
+      nf(damage) + ' ' + t('perHit') + ' · ' + nf(hits) + ' ' + t('hitsUnit') + ' · ' + duration(time);
+    const gear = equipment(item);
+    const limit = lifetime[gear.name] ?? '';
+    const wear = hits !== null && usesEquipment(item)
+      ? '<label>' + t('remaining') + ' · ' + t(item.category === 'melee' ? 'strikes' : 'shots') +
+      '<input type="number" min="1" step="1" data-life="' + html(gear.name) + '" value="' + html(limit) + '"></label>' : '';
+    return '<article class="method"><div><h3>' + html(nameOf(item.name)) + '</h3><p class="item-sub">' + outcome +
+      '</p></div><button class="action" type="button" data-add="' + key + '"' + (hits === null ? ' disabled' : '') + '>' + t('add') +
+      '</button><details data-item="' + key + '"' + (open.has(item.name) ? ' open' : '') + '><summary>' + t('details') +
+      '</summary><div class="detail-body"><div>' + stats + '</div>' + wear +
+      (cost.weapons.size ? '<div>' + [...cost.weapons].map(([name, amount]) => html(nameOf(name)) + ' ×' + nf(amount)).join(', ') + '</div>' : '') +
+      (cost.direct.size ? '<p>' + t('direct') + '</p><div>' + chips(cost.direct) + '</div><p>' + t('raw') + '</p><div>' + chips(cost.raw) + '</div>' : '<p>' + t('none') + '</p>') +
+      (hits !== null && cost.partial ? '<p>' + t('partial') + '</p>' : '') + '</div></details></article>';
+  }).join('');
+}
+
+function showPlan() {
+  const lines = plan.map(({ target, item, count }) => attacks(targets.get(target), items.get(item), count));
+  $('clear').disabled = !lines.length;
+  $('plan-list').innerHTML = lines.length ? lines.map((line, index) =>
+    '<div class="plan-line"><div><strong>' + html(nameOf(line.target.name)) + '</strong><p class="item-sub">' +
+    html(nameOf(line.item.name)) + ' · ' + (line.hits === null ? '—' : nf(line.hits)) + ' ' + t('hitsUnit') + ' · ' + duration(line.time) +
+    '</p></div><label>' + t('quantity') + '<input type="number" min="1" max="1000" step="1" value="' + line.count + '" data-count="' + index +
+    '"></label><button type="button" class="action secondary" data-remove="' + index + '">' + t('remove') + '</button></div>'
+  ).join('') : '<p class="empty">' + t('empty') + '</p>';
+  const cost = calculateCosts(lines);
+  const time = lines.reduce((sum, line) => sum + (line.time ?? 0), 0);
+  $('totals').innerHTML = !lines.length ? '' :
+    '<span class="chip">' + t('duration') + ' <strong>' + (lines.some(line => line.time !== null) ? duration(time) : '—') + '</strong></span>' +
+    chips(cost.raw) + [...cost.weapons].map(([name, count]) => '<span class="chip">' + html(nameOf(name)) + ' <strong>×' + nf(count) + '</strong></span>').join('') +
+    (cost.partial ? '<p class="item-sub">' + t('partial') + '</p>' : '') +
+    (lines.some(line => line.time === null) ? '<p class="item-sub">' + t('timePartial') + '</p>' : '');
+}
+
+function update() { showMethods(); showPlan(); }
+function savePlan() { save('plan', plan); showPlan(); }
+plan = plan.filter(line => line && targets.has(line.target) && items.has(line.item) && integer(line.count) && line.count <= 1000);
+const materials = [...new Set([
+  ...GAME.items.flatMap(item => Object.keys(item.recipe)), ...replacements.flatMap(([, , ingredients]) => Object.keys(ingredients))
+])].sort();
+$('target').replaceChildren(...GAME.targets.map(target => new Option(target.name, target.name)));
+$('target').value = 'Металлическая дверь';
+$('material').replaceChildren(...materials.map(name => new Option(name, name)));
+$('material').value = 'Фрагменты металла';
+$('target').addEventListener('change', showMethods);
+$('quantity').addEventListener('input', showMethods);
+$('sort').addEventListener('change', showMethods);
+$('material').addEventListener('change', showMethods);
+$('categories').addEventListener('click', event => {
+  const button = event.target.closest('[data-category]');
+  if (!button) return;
+  category = button.dataset.category;
+  for (const btn of $('categories').children) btn.setAttribute('aria-pressed', btn === button);
+  showMethods();
+});
+$('methods').addEventListener('click', event => {
+  const button = event.target.closest('[data-add]');
+  if (!button || button.disabled) return;
+  plan.push({ target: $('target').value, item: button.dataset.add, count: quantityOf($('quantity')) });
+  savePlan();
+});
+$('methods').addEventListener('change', event => {
+  const key = event.target.dataset.life;
+  if (!key) return;
+  const value = integer(event.target.value);
+  if (value) lifetime[key] = value;
+  else lifetime[key] = null;
+  save('lifetimes', lifetime);
+  update();
+});
+$('plan-list').addEventListener('click', event => {
+  const button = event.target.closest('[data-remove]');
+  if (!button) return;
+  plan.splice(Number(button.dataset.remove), 1);
+  savePlan();
+});
+$('plan-list').addEventListener('change', event => {
+  const index = event.target.dataset.count;
+  if (index === undefined) return;
+  plan[index].count = quantityOf(event.target);
+  savePlan();
+});
+$('clear').addEventListener('click', () => { plan = []; savePlan(); });
+document.querySelectorAll('[data-language]').forEach(button => button.addEventListener('click', () => {
+  lang = button.dataset.language;
+  save('language', lang);
+  const url = new URL(location.href);
+  if (url.protocol === 'http:' || url.protocol === 'https:') {
+    url.searchParams.set('lang', lang);
+    history.replaceState(null, '', url);
+  }
+  setLanguage();
+}));
+const estimateNote = element('p', 'footnote');
+estimateNote.dataset.copy = 'targetTime';
+document.querySelector('.dashboard').after(estimateNote);
+setLanguage();

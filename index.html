@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Plan Oxide: Survival Island raids. Compare damage, time, durability and crafting costs across buildings and weapons.">
+<title>Oxide Raid Calculator</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./game-data.js"></script>
+<script defer src="./translations.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="shell top-inner">
+    <a class="brand" href="#calculator"><span class="brand-mark" aria-hidden="true">O</span><span>Oxide Raid Calculator</span></a>
+    <nav aria-label="Sections">
+      <a href="#calculator" data-copy="calculator">Calculator</a>
+      <a href="#plan" data-copy="raidPlan">Raid plan</a>
+    </nav>
+    <div class="languages" aria-label="Language">
+      <button type="button" data-language="en" aria-pressed="true">EN</button><button type="button" data-language="ru" aria-pressed="false">RU</button>
+    </div>
+  </div>
+</header>
+<main class="shell" id="calculator">
+  <section class="intro">
+    <p class="eyebrow">Oxide: Survival Island <span> / </span> <span data-copy="planner">Raid planner</span></p>
+    <h1>Oxide Raid<br><em>Calculator</em></h1>
+    <p data-copy="intro">Choose a structure, compare weapons and build a raid plan with total materials.</p>
+  </section>
+  <div class="dashboard">
+    <section class="panel target-panel" aria-labelledby="target-title">
+      <h2 id="target-title" data-copy="target">Target</h2>
+      <label for="target" data-copy="structure">Structure</label>
+      <select id="target"></select>
+      <div id="target-info" class="target-info" aria-live="polite"></div>
+      <label for="quantity" data-copy="quantity">Quantity</label>
+      <input id="quantity" type="number" value="1" min="1" max="1000" step="1">
+    </section>
+    <section class="panel methods" aria-labelledby="methods-title">
+      <div class="section-head">
+        <div><h2 id="methods-title" data-copy="methods">Raid methods</h2><p id="method-count"></p></div>
+        <div class="sort-options">
+          <label for="sort" data-copy="sort">Sort by</label>
+          <select id="sort">
+            <option value="hits" data-copy="hits">Hits required</option>
+            <option value="time" data-copy="fastest">Fastest</option>
+            <option value="time-desc" data-copy="slowest">Slowest</option>
+            <option value="sulfur" data-copy="sulfurSort">Lowest sulfur</option>
+            <option value="material" data-copy="materialSort">Material cost</option>
+          </select>
+          <select id="material" aria-label="Material" hidden></select>
+        </div>
+      </div>
+      <div id="categories" class="categories" role="group" aria-label="Weapon category"></div>
+      <div class="method-list" id="methods"></div>
+    </section>
+  </div>
+  <section id="plan" class="panel plan" aria-labelledby="plan-title">
+    <div class="section-head">
+      <div><h2 id="plan-title" data-copy="raidPlan">Raid plan</h2><p data-copy="planText">Combine targets and methods to get a shared crafting list.</p></div>
+      <button type="button" id="clear" class="action secondary" data-copy="clear">Clear plan</button>
+    </div>
+    <div id="plan-list"></div>
+    <div id="totals" class="totals" aria-live="polite"></div>
+  </section>
+  <p class="footnote" data-copy="footnote">Estimates use Oxide 1.21.12060 client data. Maximum explosion damage and successful hits are assumed. Server balance and weapon lifetime can vary.</p>
+</main>
+</body>
+</html>
